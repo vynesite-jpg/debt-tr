@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DABT - Debt & Balance Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        :root {
+            --primary: #1F4D4F;
+            --accent: #C26E2D;
+            --bg: #F7F6F2;
+            --card: #E8E3D9;
+            --text: #2A2A2A;
+            --border: #D1CCC4;
+        }
+        
+        body {
+            background: var(--bg);
+            color: var(--text);
+        }
+        
+        .glass-card {
+            background: rgba(232, 227, 217, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(209, 204, 196, 0.3);
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.3s ease;
+        }
+        
+        .status-paid { background: #4CAF50; }
+        .status-partial { background: #FFC107; }
+        .status-unpaid { background: #F44336; }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #25635A);
+            border: 1px solid var(--primary);
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #25635A, var(--primary));
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(31, 77, 79, 0.2);
+        }
+        
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent), #D6893C);
+            border: 1px solid var(--accent);
+            transition: all 0.2s ease;
+        }
+        
+        .btn-accent:hover {
+            background: linear-gradient(135deg, #D6893C, var(--accent));
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(194, 110, 45, 0.2);
+        }
+        
+        .input-focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(31, 77, 79, 0.1);
+        }
+        
+        .shadow-soft {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-[#F7F6F2] to-[#E8E3D9]">
+    <!-- Mobile Navigation -->
+    <div id="mobileNav" class="fixed inset-0 z-50 bg-black bg-opacity-50 hidden md:hidden">
+        <div class="fixed bottom-0 left-0 right-0 bg-white rounded-t-2xl p-6 shadow-2xl transform transition-transform duration-300 translate-y-full">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-semibold text-gray-800">Menu</h3>
+                <button onclick="toggleMobileNav()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <nav class="space-y-4">
+                <button onclick="showPage('dashboard')" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-100 flex items-center space-x-3">
+                    <i class="fas fa-chart-line text-[#1F4D4F]"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="showPage('add-debt')" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-100 flex items-center space-x-3">
+                    <i class="fas fa-plus text-[#C26E2D]"></i>
+                    <span>Add Debt</span>
+                </button>
+                <button onclick="showPage('search')" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-100 flex items-center space-x-3">
+                    <i class="fas fa-search text-[#1F4D4F]"></i>
+                    <span>Search</span>
+                </button>
+                <button onclick="showPage('settings')" class="w-full text-left py-3 px-4 rounded-xl hover:bg-gray-100 flex items-center space-x-3">
+                    <i class="fas fa-cog text-[#C26E2D]"></i>
+                    <span>Settings</span>
+                </button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="min-h-screen p-4 md:p-6 max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-xl flex items-center justify-center">
+                    <i class="fas fa-balance-scale text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-[#1F4D4F]">DABT</h1>
+                    <p class="text-sm text-gray-600">Debt & Balance Tracker</p>
+                </div>
+            </div>
+            <button onclick="toggleMobileNav()" class="md:hidden p-2 rounded-lg hover:bg-gray-100">
+                <i class="fas fa-bars text-[#1F4D4F]"></i>
+            </button>
+        </header>
+
+        <!-- Pages Container -->
+        <div id="pagesContainer">
+            <!-- Landing Page -->
+            <div id="landing" class="page fade-in">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-[#1F4D4F] mb-4">Track every kwacha. Stay in control.</h2>
+                    <p class="text-lg text-gray-600 max-w-2xl mx-auto">Simple debt tracking that actually works. Know who owes you and who you owe—clearly and confidently.</p>
+                </div>
+                
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                    <div class="glass-card p-6 rounded-2xl shadow-soft text-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-chart-line text-white"></i>
+                        </div>
+                        <h3 class="font-semibold text-[#1F4D4F] mb-2">Real-time Dashboard</h3>
+                        <p class="text-gray-600 text-sm">See your balances and track payments instantly</p>
+                    </div>
+                    
+                    <div class="glass-card p-6 rounded-2xl shadow-soft text-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-[#C26E2D] to-[#D6893C] rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-user-plus text-white"></i>
+                        </div>
+                        <h3 class="font-semibold text-[#C26E2D] mb-2">Easy Debt Management</h3>
+                        <p class="text-gray-600 text-sm">Add debts and payments in seconds</p>
+                    </div>
+                    
+                    <div class="glass-card p-6 rounded-2xl shadow-soft text-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-xl flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-chart-bar text-white"></i>
+                        </div>
+                        <h3 class="font-semibold text-[#1F4D4F] mb-2">Progress Tracking</h3>
+                        <p class="text-gray-600 text-sm">Visual payment progress and history</p>
+                    </div>
+                </div>
+                
+                <div class="text-center">
+                    <button onclick="showPage('dashboard')" class="btn-primary text-white px-8 py-4 rounded-xl font-semibold text-lg">
+                        Get Started
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard Page -->
+            <div id="dashboard" class="page hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold text-[#1F4D4F]">Dashboard</h2>
+                    <div class="flex space-x-2">
+                        <button onclick="showPage('add-debt')" class="btn-accent text-white px-4 py-2 rounded-lg flex items-center space-x-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Add Debt</span>
+                        </button>
+                        <button onclick="showPage('search')" class="bg-white border border-gray-300 px-4 py-2 rounded-lg hover:bg-gray-50 flex items-center space-x-2">
+                            <i class="fas fa-search"></i>
+                            <span>Search</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Balance Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-xl flex items-center justify-center">
+                                <i class="fas fa-arrow-down text-white"></i>
+                            </div>
+                            <span class="status-badge status-paid">You Owe</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-[#C26E2D]" id="totalOwe">KSh 0</h3>
+                        <p class="text-gray-600 text-sm">Total owed to others</p>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-xl flex items-center justify-center">
+                                <i class="fas fa-arrow-up text-white"></i>
+                            </div>
+                            <span class="status-badge status-unpaid">Owed to You</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-[#1F4D4F]" id="totalOwed">KSh 0</h3>
+                        <p class="text-gray-600 text-sm">Total owed by others</p>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-[#C26E2D] to-[#D6893C] rounded-xl flex items-center justify-center">
+                                <i class="fas fa-balance-scale text-white"></i>
+                            </div>
+                            <span id="netStatus" class="status-badge status-partial">Net Balance</span>
+                        </div>
+                        <h3 class="text-2xl font-bold" id="netBalance">KSh 0</h3>
+                        <p class="text-gray-600 text-sm" id="netDescription">Your overall financial position</p>
+                    </div>
+                </div>
+
+                <!-- Recent Debts -->
+                <div class="glass-card p-6 rounded-2xl shadow-soft">
+                    <h3 class="text-xl font-semibold text-[#1F4D4F] mb-4 flex items-center space-x-2">
+                        <i class="fas fa-clock"></i>
+                        <span>Recent Activity</span>
+                    </h3>
+                    <div id="recentDebts" class="space-y-4">
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-2"></i>
+                            <p>No recent activity. Add your first debt to get started!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Debt Page -->
+            <div id="add-debt" class="page hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold text-[#1F4D4F]">Add Debt Record</h2>
+                    <button onclick="showPage('dashboard')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+
+                <form id="debtForm" class="glass-card p-6 rounded-2xl shadow-soft space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Person's Name</label>
+                        <input type="text" id="personName" required 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus"
+                               placeholder="John Doe">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Amount (KSh)</label>
+                        <input type="number" id="amount" required step="0.01"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus"
+                               placeholder="1500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Debt Type</label>
+                        <div class="flex space-x-4">
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="debtType" value="owes-you" class="rounded" checked>
+                                <span class="text-sm">They owe me</span>
+                            </label>
+                            <label class="flex items-center space-x-2 cursor-pointer">
+                                <input type="radio" name="debtType" value="you-owe" class="rounded">
+                                <span class="text-sm">I owe them</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                        <input type="date" id="date" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Note (Optional)</label>
+                        <textarea id="note" rows="3"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus"
+                                  placeholder="e.g., Lunch money, School fees, etc."></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full btn-primary text-white py-4 rounded-xl font-semibold">
+                        <i class="fas fa-save mr-2"></i>
+                        Save Debt Record
+                    </button>
+                </form>
+            </div>
+
+            <!-- Search Page -->
+            <div id="search" class="page hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold text-[#1F4D4F]">Search & Filter</h2>
+                    <button onclick="showPage('dashboard')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl shadow-soft mb-6">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="searchInput" 
+                               class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus"
+                               placeholder="Search by name...">
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl shadow-soft mb-6">
+                    <h3 class="font-semibold text-[#1F4D4F] mb-4">Filters</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <button id="filterAll" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">All</button>
+                        <button id="filterOwe" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">I Owe</button>
+                        <button id="filterOwed" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">Owed to Me</button>
+                        <button id="filterUnpaid" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">Unpaid</button>
+                        <button id="filterPaid" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">Paid</button>
+                        <button id="filterPartial" class="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active">Partial</button>
+                    </div>
+                </div>
+
+                <div id="searchResults" class="space-y-4">
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-search text-4xl mb-2"></i>
+                        <p>Search for debts or use filters to find what you need</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Person Details Page -->
+            <div id="personDetails" class="page hidden">
+                <div class="glass-card p-6 rounded-2xl shadow-soft mb-6">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-12 h-12 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-full flex items-center justify-center text-white font-semibold" id="personAvatar">JD</div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-[#1F4D4F]" id="personNameDetail"></h2>
+                                <p class="text-gray-600" id="personType"></p>
+                            </div>
+                        </div>
+                        <button onclick="showPage('dashboard')" class="text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-arrow-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <h3 class="font-semibold text-[#1F4D4F] mb-4">Payment Progress</h3>
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>Total Amount</span>
+                                <span id="detailTotal">KSh 0</span>
+                            </div>
+                            <div class="flex justify-between text-sm mb-2">
+                                <span>Paid</span>
+                                <span id="detailPaid">KSh 0</span>
+                            </div>
+                            <div class="flex justify-between text-sm mb-4">
+                                <span>Remaining</span>
+                                <span class="font-semibold text-[#1F4D4F]" id="detailRemaining">KSh 0</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-3">
+                                <div class="progress-fill h-3 rounded-full" style="width: 0%" id="progressBar"></div>
+                            </div>
+                            <p class="text-sm text-gray-600 mt-2" id="progressText">0% paid</p>
+                        </div>
+                        <button onclick="showAddPaymentModal()" class="w-full btn-accent text-white py-3 rounded-xl">
+                            <i class="fas fa-plus mr-2"></i>
+                            Add Payment
+                        </button>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <h3 class="font-semibold text-[#1F4D4F] mb-4">Quick Actions</h3>
+                        <div class="space-y-3">
+                            <button class="w-full py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50 flex items-center justify-center space-x-2 text-sm">
+                                <i class="fas fa-edit text-[#C26E2D]"></i>
+                                <span>Edit Debt</span>
+                            </button>
+                            <button class="w-full py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50 flex items-center justify-center space-x-2 text-sm">
+                                <i class="fas fa-bell text-[#1F4D4F]"></i>
+                                <span>Set Reminder</span>
+                            </button>
+                            <button class="w-full py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50 flex items-center justify-center space-x-2 text-sm">
+                                <i class="fas fa-download text-[#C26E2D]"></i>
+                                <span>Export History</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 rounded-2xl shadow-soft">
+                    <h3 class="text-xl font-semibold text-[#1F4D4F] mb-4 flex items-center space-x-2">
+                        <i class="fas fa-history"></i>
+                        <span>Transaction History</span>
+                    </h3>
+                    <div id="transactionHistory" class="space-y-4">
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-history text-4xl mb-2"></i>
+                            <p>No transactions yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Page -->
+            <div id="settings" class="page hidden">
+                <div class="flex justify-between items-center mb-8">
+                    <h2 class="text-2xl font-bold text-[#1F4D4F]">Settings</h2>
+                    <button onclick="showPage('dashboard')" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-6">
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <h3 class="font-semibold text-[#1F4D4F] mb-4">Data Management</h3>
+                        <div class="space-y-3">
+                            <button onclick="exportData()" class="w-full py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50 flex items-center justify-center space-x-2">
+                                <i class="fas fa-download text-[#C26E2D]"></i>
+                                <span>Export Data (CSV)</span>
+                            </button>
+                            <button onclick="importData()" class="w-full py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50 flex items-center justify-center space-x-2">
+                                <i class="fas fa-upload text-[#1F4D4F]"></i>
+                                <span>Import Data</span>
+                            </button>
+                            <button onclick="clearAllData()" class="w-full py-3 px-4 border border-red-300 text-red-600 rounded-xl hover:bg-red-50 flex items-center justify-center space-x-2">
+                                <i class="fas fa-trash"></i>
+                                <span>Clear All Data</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <h3 class="font-semibold text-[#1F4D4F] mb-4">Currency Settings</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center justify-between p-3 border border-gray-300 rounded-xl">
+                                <span class="flex items-center space-x-3">
+                                    <i class="fas fa-coins text-[#C26E2D]"></i>
+                                    <span>Currency</span>
+                                </span>
+                                <select id="currencySelect" class="text-right">
+                                    <option value="KSh">Kenyan Shilling (KSh)</option>
+                                    <option value="USD">$ US Dollar</option>
+                                    <option value="EUR">€ Euro</option>
+                                </select>
+                            </label>
+                            <label class="flex items-center space-x-3 p-3 border border-gray-300 rounded-xl cursor-pointer">
+                                <input type="checkbox" id="autoBackup" class="rounded">
+                                <span>Enable Auto Backup</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="glass-card p-6 rounded-2xl shadow-soft">
+                        <h3 class="font-semibold text-[#1F4D4F] mb-4">App Info</h3>
+                        <div class="space-y-3 text-sm text-gray-600">
+                            <p><strong>Version:</strong> 1.0.0</p>
+                            <p><strong>Total Records:</strong> <span id="totalRecords">0</span></p>
+                            <p><strong>Storage Used:</strong> <span id="storageUsed">0 KB</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Payment Modal -->
+    <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-[#1F4D4F] flex items-center space-x-2">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span>Add Payment</span>
+                </h3>
+            </div>
+            <div class="p-6">
+                <form id="paymentForm">
+                    <input type="hidden" id="paymentPersonId">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Payment Amount (KSh)</label>
+                        <input type="number" id="paymentAmount" required step="0.01"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus"
+                               placeholder="500">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Payment Date</label>
+                        <input type="date" id="paymentDate" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#1F4D4F] focus:border-transparent input-focus">
+                    </div>
+                    <div class="flex space-x-3">
+                        <button type="button" onclick="closePaymentModal()" class="flex-1 py-3 px-4 border border-gray-300 rounded-xl hover:bg-gray-50">Cancel</button>
+                        <button type="submit" class="flex-1 btn-primary text-white py-3 px-4 rounded-xl">Add Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Management
+        let debts = JSON.parse(localStorage.getItem('dabt_debts')) || [];
+        let currency = localStorage.getItem('dabt_currency') || 'KSh';
+
+        // Page Management
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            if (pageId === 'dashboard') updateDashboard();
+            if (pageId === 'settings') updateSettings();
+            
+            // Close mobile nav
+            toggleMobileNav();
+        }
+
+        function toggleMobileNav() {
+            const nav = document.getElementById('mobileNav');
+            nav.classList.toggle('hidden');
+            if (!nav.classList.contains('hidden')) {
+                nav.querySelector('div').classList.toggle('translate-y-full');
+            }
+        }
+
+        // Debt Management
+        document.getElementById('debtForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const debt = {
+                id: Date.now().toString(),
+                name: document.getElementById('personName').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                type: document.querySelector('input[name="debtType"]:checked').value,
+                date: document.getElementById('date').value,
+                note: document.getElementById('note').value,
+                createdAt: new Date().toISOString(),
+                payments: [],
+                totalPaid: 0
+            };
+
+            debts.push(debt);
+            saveData();
+            updateDashboard();
+            
+            // Reset form
+            this.reset();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            
+            // Show success and return to dashboard
+            alert('Debt record added successfully!');
+            showPage('dashboard');
+        });
+
+        // Payment Management
+        function showAddPaymentModal(debtId = null) {
+            document.getElementById('paymentPersonId').value = debtId;
+            document.getElementById('paymentDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+            document.getElementById('paymentForm').reset();
+        }
+
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const debtId = document.getElementById('paymentPersonId').value;
+            const amount = parseFloat(document.getElementById('paymentAmount').value);
+            const date = document.getElementById('paymentDate').value;
+            
+            const debt = debts.find(d => d.id === debtId);
+            if (debt && amount > 0) {
+                debt.payments.push({
+                    id: Date.now().toString(),
+                    amount: amount,
+                    date: date,
+                    createdAt: new Date().toISOString()
+                });
+                debt.totalPaid += amount;
+                
+                saveData();
+                updateDashboard();
+                closePaymentModal();
+                
+                if (document.getElementById('personDetails').classList.contains('block')) {
+                    showPersonDetails(debtId);
+                }
+                
+                alert('Payment recorded successfully!');
+            }
+        });
+
+        // Dashboard Updates
+        function updateDashboard() {
+            const totalOwe = debts
+                .filter(d => d.type === 'you-owe' && d.totalPaid < d.amount)
+                .reduce((sum, d) => sum + (d.amount - d.totalPaid), 0);
+            
+            const totalOwed = debts
+                .filter(d => d.type === 'owes-you' && d.totalPaid < d.amount)
+                .reduce((sum, d) => sum + (d.amount - d.totalPaid), 0);
+            
+            const netBalance = totalOwed - totalOwe;
+            
+            document.getElementById('totalOwe').textContent = `${currency} ${totalOwe.toLocaleString()}`;
+            document.getElementById('totalOwed').textContent = `${currency} ${totalOwed.toLocaleString()}`;
+            document.getElementById('netBalance').textContent = `${currency} ${netBalance.toLocaleString()}`;
+            
+            const netStatus = document.getElementById('netStatus');
+            const netDesc = document.getElementById('netDescription');
+            
+            if (netBalance > 0) {
+                netStatus.textContent = 'Net Positive';
+                netStatus.className = 'status-badge status-paid';
+                netDesc.textContent = 'You\'re in a good position';
+                document.getElementById('netBalance').className = 'text-2xl font-bold text-green-600';
+            } else if (netBalance < 0) {
+                netStatus.textContent = 'Net Negative';
+                netStatus.className = 'status-badge status-unpaid';
+                netDesc.textContent = 'You owe more than you\'re owed';
+                document.getElementById('netBalance').className = 'text-2xl font-bold text-red-600';
+            } else {
+                netStatus.textContent = 'Balanced';
+                netStatus.className = 'status-badge status-partial';
+                netDesc.textContent = 'Perfectly balanced';
+                document.getElementById('netBalance').className = 'text-2xl font-bold text-[#1F4D4F]';
+            }
+            
+            updateRecentDebts();
+        }
+
+        function updateRecentDebts() {
+            const recentContainer = document.getElementById('recentDebts');
+            const recentDebts = debts
+                .filter(d => d.totalPaid < d.amount)
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+                .slice(0, 5);
+            
+            if (recentDebts.length === 0) {
+                recentContainer.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-inbox text-4xl mb-2"></i>
+                        <p>No recent activity. Add your first debt to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            recentContainer.innerHTML = recentDebts.map(debt => {
+                const remaining = debt.amount - debt.totalPaid;
+                const progress = (debt.totalPaid / debt.amount) * 100;
+                const statusClass = remaining === 0 ? 'status-paid' : progress > 0 ? 'status-partial' : 'status-unpaid';
+                
+                return `
+                    <div class="p-4 border border-gray-200 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors" onclick="showPersonDetails('${debt.id}')">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-[#1F4D4F]">${debt.name}</h4>
+                                <p class="text-sm text-gray-600">${debt.note || 'No note'}</p>
+                            </div>
+                            <div class="text-right ml-4">
+                                <div class="status-badge ${statusClass}">${remaining === 0 ? 'Paid' : progress > 0 ? 'Partial' : 'Unpaid'}</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div class="text-sm">
+                                <div>Remaining: ${currency} ${remaining.toLocaleString()}</div>
+                                <div class="text-gray-500">Total: ${currency} ${debt.amount.toLocaleString()}</div>
+                            </div>
+                            <div class="w-16 bg-gray-200 rounded-full h-2">
+                                <div class="progress-fill h-2 rounded-full" style="width: ${Math.min(progress, 100)}%"></div>
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-500 mt-2">${new Date(debt.date).toLocaleDateString()}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Person Details
+        function showPersonDetails(debtId) {
+            const debt = debts.find(d => d.id === debtId);
+            if (!debt) return;
+            
+            document.getElementById('personNameDetail').textContent = debt.name;
+            document.getElementById('personType').textContent = debt.type === 'owes-you' ? 'Owes you money' : 'You owe money';
+            
+            const avatar = document.getElementById('personAvatar');
+            const initials = debt.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            avatar.textContent = initials;
+            
+            const total = debt.amount;
+            const paid = debt.totalPaid;
+            const remaining = total - paid;
+            const progress = (paid / total) * 100;
+            
+            document.getElementById('detailTotal').textContent = `${currency} ${total.toLocaleString()}`;
+            document.getElementById('detailPaid').textContent = `${currency} ${paid.toLocaleString()}`;
+            document.getElementById('detailRemaining').textContent = `${currency} ${remaining.toLocaleString()}`;
+            document.getElementById('progressBar').style.width = `${Math.min(progress, 100)}%`;
+            document.getElementById('progressText').textContent = `${Math.round(progress)}% paid`;
+            
+            // Update transaction history
+            updateTransactionHistory(debt);
+            
+            // Show person details page
+            document.querySelectorAll('.page').forEach(page => page.classList.add('hidden'));
+            document.getElementById('personDetails').classList.remove('hidden');
+        }
+
+        function updateTransactionHistory(debt) {
+            const container = document.getElementById('transactionHistory');
+            
+            if (debt.payments.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-history text-4xl mb-2"></i>
+                        <p>No transactions yet. Add a payment to track progress.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const sortedPayments = debt.payments.sort((a, b) => new Date(b.date) - new Date(a.date));
+            
+            container.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 pr-4">Date</th>
+                                <th class="text-left py-3 pr-4">Amount</th>
+                                <th class="text-left py-3">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            ${sortedPayments.map(payment => `
+                                <tr class="hover:bg-gray-50">
+                                    <td class="py-3 pr-4 text-gray-900">${new Date(payment.date).toLocaleDateString()}</td>
+                                    <td class="py-3 pr-4 font-medium text-[#1F4D4F]">${currency} ${payment.amount.toLocaleString()}</td>
+                                    <td class="py-3">
+                                        <span class="status-badge status-paid">Paid</span>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-600">
+                    <p><strong>Total Paid:</strong> ${currency} ${debt.totalPaid.toLocaleString()}</p>
+                    <p><strong>Payments Count:</strong> ${debt.payments.length}</p>
+                </div>
+            `;
+        }
+
+        // Search and Filter
+        document.getElementById('searchInput').addEventListener('input', function() {
+            filterDebts();
+        });
+
+        ['filterAll', 'filterOwe', 'filterOwed', 'filterUnpaid', 'filterPaid', 'filterPartial'].forEach(id => {
+            document.getElementById(id).addEventListener('click', function() {
+                // Remove active class from all filters
+                document.querySelectorAll('[id^="filter"]').forEach(btn => {
+                    btn.classList.remove('bg-[#1F4D4F]', 'text-white');
+                    btn.classList.add('border-gray-300', 'text-gray-700');
+                });
+                
+                // Add active class to clicked filter
+                this.classList.remove('border-gray-300', 'text-gray-700');
+                this.classList.add('bg-[#1F4D4F]', 'text-white', 'border-[#1F4D4F]');
+                
+                filterDebts();
+            });
+        });
+
+        function filterDebts() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const activeFilter = document.querySelector('[id^="filter"].bg-\\[\\#1F4D4F\\]')?.id || 'filterAll';
+            
+            let filteredDebts = debts.filter(debt => {
+                const matchesSearch = debt.name.toLowerCase().includes(searchTerm) || 
+                                    (debt.note && debt.note.toLowerCase().includes(searchTerm));
+                
+                if (!matchesSearch) return false;
+                
+                switch (activeFilter) {
+                    case 'filterOwe':
+                        return debt.type === 'you-owe';
+                    case 'filterOwed':
+                        return debt.type === 'owes-you';
+                    case 'filterUnpaid':
+                        return debt.totalPaid === 0;
+                    case 'filterPaid':
+                        return debt.totalPaid >= debt.amount;
+                    case 'filterPartial':
+                        return debt.totalPaid > 0 && debt.totalPaid < debt.amount;
+                    default:
+                        return true;
+                }
+            });
+            
+            displaySearchResults(filteredDebts);
+        }
+
+        function displaySearchResults(debts) {
+            const container = document.getElementById('searchResults');
+            
+            if (debts.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-gray-500">
+                        <i class="fas fa-search text-6xl mb-4 opacity-50"></i>
+                        <p class="text-lg">No debts found matching your search</p>
+                        <p class="text-sm mt-2">Try adjusting your search terms or filters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = debts.map(debt => {
+                const remaining = debt.amount - debt.totalPaid;
+                const progress = (debt.totalPaid / debt.amount) * 100;
+                const statusClass = remaining === 0 ? 'status-paid' : progress > 0 ? 'status-partial' : 'status-unpaid';
+                const statusText = remaining === 0 ? 'Paid' : progress > 0 ? 'Partially Paid' : 'Not Paid';
+                
+                return `
+                    <div class="glass-card p-5 rounded-xl shadow-soft cursor-pointer hover:shadow-md transition-shadow" onclick="showPersonDetails('${debt.id}')">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <div class="w-10 h-10 bg-gradient-to-br from-[#1F4D4F] to-[#25635A] rounded-full flex items-center justify-center text-white font-semibold">
+                                        ${debt.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <h4 class="font-semibold text-[#1F4D4F]">${debt.name}</h4>
+                                        <p class="text-sm text-gray-600">${debt.note || 'No description'}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-4 text-sm text-gray-500 mb-3">
+                                    <span><i class="fas fa-calendar mr-1"></i> ${new Date(debt.date).toLocaleDateString()}</span>
+                                    <span><i class="fas fa-${debt.type === 'owes-you' ? 'arrow-up' : 'arrow-down'} mr-1"></i> 
+                                        ${debt.type === 'owes-you' ? 'Owes you' : 'You owe'}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="status-badge ${statusClass} mb-2">${statusText}</div>
+                                <div class="font-semibold text-lg text-[#1F4D4F]">${currency} ${remaining.toLocaleString()}</div>
+                                <div class="text-xs text-gray-500">of ${currency} ${debt.amount.toLocaleString()}</div>
+                            </div>
+                        </div>
+                        <div class="pt-3 border-t border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm text-gray-600">Progress</div>
+                                <div class="w-24 bg-gray-200 rounded-full h-2">
+                                    <div class="progress-fill h-2 rounded-full" style="width: ${Math.min(progress, 100)}%"></div>
+                                </div>
+                                <div class="text-sm font-medium">${Math.round(progress)}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Settings
+        function updateSettings() {
+            document.getElementById('currencySelect').value = currency;
+            document.getElementById('totalRecords').textContent = debts.length;
+            document.getElementById('storageUsed').textContent = ((JSON.stringify(debts).length / 1024).toFixed(1) + ' KB');
+        }
+
+        document.getElementById('currencySelect').addEventListener('change', function() {
+            currency = this.value;
+            localStorage.setItem('dabt_currency', currency);
+            updateDashboard();
+        });
+
+        function exportData() {
+            const dataStr = JSON.stringify(debts, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            const exportFileDefaultName = `dabt_backup_${new Date().toISOString().split('T')[0]}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function importData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            
+            input.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = e => {
+                    try {
+                        const importedDebts = JSON.parse(e.target.result);
+                        if (Array.isArray(importedDebts)) {
+                            debts = importedDebts;
+                            saveData();
+                            updateDashboard();
+                            alert('Data imported successfully!');
+                        } else {
+                            alert('Invalid file format');
+                        }
+                    } catch (error) {
+                        alert('Error reading file');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            input.click();
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear all data? This cannot be undone.')) {
+                debts = [];
+                localStorage.removeItem('dabt_debts');
+                updateDashboard();
+                alert('All data cleared');
+            }
+        }
+
+        // Data Persistence
+        function saveData() {
+            localStorage.setItem('dabt_debts', JSON.stringify(debts));
+        }
+
+        // Filter button initialization
+        document.getElementById('filterAll').classList.remove('border-gray-300', 'text-gray-700');
+        document.getElementById('filterAll').classList.add('bg-[#1F4D4F]', 'text-white', 'border-[#1F4D4F]');
+
+        // Date initialization
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDashboard();
+            updateSettings();
+            
+            // Set default active filter
+            filterDebts();
+        });
+
+        // Close modal on outside click
+        document.getElementById('paymentModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePaymentModal();
+            }
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePaymentModal();
+            }
+        });
+    </script>
+</body>
+</html>
